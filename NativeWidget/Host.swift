@@ -33,15 +33,20 @@ import WidgetKit
 
 @main struct CodexUsageCompanion: App {
     @StateObject private var model = SyncModel()
+    private var content: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Codex 사용량").font(.title2.bold())
+            Text("이 앱이 Codex 사용량을 동기화하면 macOS 위젯에 반영됩니다.")
+            Text(model.status).font(.caption).textSelection(.enabled)
+            Button("동기화") { model.refresh() }.disabled(model.busy)
+        }.padding(24).frame(width: 380)
+    }
     var body: some Scene {
-        // A settings scene provides a view lifecycle for initial/background synchronization.
-        Settings {
-            VStack(alignment: .leading, spacing: 12) {
-                Text("Codex 사용량").font(.title2.bold())
-                Text("이 앱이 Codex 사용량을 동기화하면 macOS 위젯에 반영됩니다.")
-                Text(model.status).font(.caption)
-                Button("동기화") { model.refresh() }.disabled(model.busy)
-            }.padding(24).frame(width: 380)
-        }
+        #if DIRECT_DOWNLOAD
+        WindowGroup("Codex 사용량") { content }
+                .windowResizability(.contentSize)
+        #else
+        Settings { content }
+        #endif
     }
 }

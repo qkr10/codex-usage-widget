@@ -22,6 +22,21 @@ struct UsageSnapshot: Codable {
 enum SharedUsage {
     static var requestURL: URL? { fileURL?.deletingLastPathComponent().appendingPathComponent("sync-request") }
     static var fileURL: URL? {
+        if Bundle.main.object(forInfoDictionaryKey: "UsageStorageMode") as? String == "widgetContainer" {
+            // Direct-download builds share only usage data through the widget's own container.
+            // The extension is sandboxed; the companion may require macOS data-access consent.
+            guard let identifier = Bundle.main.object(forInfoDictionaryKey: "UsageWidgetIdentifier") as? String,
+                  !identifier.isEmpty else { return nil }
+            if Bundle.main.bundleIdentifier == identifier {
+                return FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("usage.json")
+            }
+            let container = FileManager.default.homeDirectoryForCurrentUser
+                .appendingPathComponent("Library/Containers")
+                .appendingPathComponent(identifier)
+                .appendingPathComponent("Data", isDirectory: true)
+            guard FileManager.default.fileExists(atPath: container.path) else { return nil }
+            return container.appendingPathComponent("usage.json")
+        }
         guard let group = Bundle.main.object(forInfoDictionaryKey: "UsageAppGroup") as? String,
               !group.isEmpty,
               let container = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group)
@@ -41,7 +56,7 @@ enum SharedUsage {
         }
     }
     static func write(_ limits: Limits) throws {
-        guard let url = fileURL else { throw FetchError.message("App Group을 사용할 수 없습니다. Xcode에서 두 타깃의 서명과 App Groups를 확인하세요.") }
+        guard let url = fileURL else { throw FetchError.message(Bundle.main.object(forInfoDictionaryKey: "UsageStorageMode") as? String == "widgetContainer" ? "먼저 바탕화면에 Codex 사용량 위젯을 추가한 뒤 다시 동기화하세요. macOS가 데이터 접근을 요청하면 허용하세요." : "App Group을 사용할 수 없습니다. Xcode에서 두 타깃의 서명과 App Groups를 확인하세요.") }
         try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
         try JSONEncoder().encode(UsageSnapshot(updated: Date(), limits: limits)).write(to: url, options: .atomic)
     }
