@@ -1,0 +1,25 @@
+# Local build products and Xcode state
+build/
+share/
+DerivedData/
+.DS_Store
+xcuserdata/
+*.xcuserstate
+*.xcarchive
+*.app/
+*.dSYM/
+*.log
+
+# Credentials and local configuration
+.env
+.env.*
+!.env.example
+.codex/
+auth.json
+usage.json
+*.pem
+*.key
+*.p12
+*.pfx
+*.mobileprovision
+*.provisionprofile
